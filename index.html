@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CMD · AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05050f;--bg1:#080814;--bg2:#0b0b1a;--bg3:#0f0f22;
+  --line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.11);
+  --green:#00e676;--green2:#00c853;--green3:rgba(0,230,118,.08);
+  --red:#ff1744;--red2:#d50000;--red3:rgba(255,23,68,.08);
+  --gold:#ffc400;--cyan:#18ffff;--purple:#e040fb;
+  --dim:rgba(255,255,255,.22);--muted:rgba(255,255,255,.48);--text:rgba(255,255,255,.78);
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;height:100svh;overflow:hidden;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;top:-180px;left:50%;transform:translateX(-50%);width:520px;height:320px;background:radial-gradient(ellipse,rgba(0,150,255,.06) 0%,transparent 70%);pointer-events:none;z-index:0;}
+*{position:relative;z-index:1}
+::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px}
+
+/* ── TOPBAR ── */
+#topbar{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;background:rgba(5,5,15,.95);border-bottom:1px solid var(--line);flex-shrink:0;backdrop-filter:blur(16px);}
+#logo{font-family:var(--mono);font-size:.76em;color:var(--cyan);letter-spacing:.2em;text-shadow:0 0 20px rgba(24,255,255,.3);}
+.tb-div{width:1px;height:14px;background:var(--line2);flex-shrink:0}
+.tb-gap{flex:1}
+#bridge-wrap{display:flex;align-items:center;gap:5px}
+#bridge-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);transition:background .5s,box-shadow .5s;flex-shrink:0}
+#bridge-dot.on{background:var(--green);box-shadow:0 0 8px rgba(0,230,118,.6)}
+#bridge-dot.warn{background:var(--gold)}
+#bridge-label{font-family:var(--mono);font-size:.56em;color:var(--dim);letter-spacing:.07em;transition:color .5s}
+#bridge-dot.on~#bridge-label{color:var(--green2)}
+.ctrl-btn{font-family:var(--mono);font-size:.58em;padding:3px 11px;border-radius:20px;border:1px solid var(--line2);background:transparent;color:var(--dim);cursor:pointer;letter-spacing:.05em;transition:all .2s;white-space:nowrap;}
+.ctrl-btn:hover{border-color:var(--muted);color:var(--text)}
+.ctrl-btn.on{background:var(--green3);border-color:rgba(0,230,118,.3);color:var(--green)}
+.ctrl-btn.danger{color:rgba(255,23,68,.5);border-color:rgba(255,23,68,.15)}
+.ctrl-btn.danger:hover{color:var(--red);border-color:rgba(255,23,68,.4)}
+#voice-btn{font-family:var(--mono);font-size:.58em;padding:3px 9px;border-radius:20px;border:1px solid var(--line2);background:transparent;color:var(--dim);cursor:pointer;transition:all .2s}
+#voice-btn.on{border-color:rgba(24,255,255,.3);color:var(--cyan)}
+
+/* ── MAIN ── */
+#main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+#main::-webkit-scrollbar{width:2px}
+
+/* ── SEÑAL ── */
+#signal-card{flex-shrink:0;padding:16px 16px 12px;border-bottom:1px solid var(--line);background:var(--bg1);transition:background .4s;}
+#signal-card.buy{background:linear-gradient(160deg,rgba(0,55,22,.65),var(--bg1))}
+#signal-card.sell{background:linear-gradient(160deg,rgba(55,0,10,.65),var(--bg1))}
+.sig-top{display:flex;align-items:center;gap:10px}
+.sig-icon-wrap{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.35em;flex-shrink:0;background:var(--bg2);border:1px solid var(--line2);transition:all .4s}
+#signal-card.buy  .sig-icon-wrap{background:rgba(0,75,28,.5);border-color:rgba(0,230,118,.2);box-shadow:0 0 18px rgba(0,230,118,.1)}
+#signal-card.sell .sig-icon-wrap{background:rgba(75,0,10,.5);border-color:rgba(255,23,68,.2);box-shadow:0 0 18px rgba(255,23,68,.1)}
+.sig-main{flex:1;min-width:0}
+#sig-action{font-family:var(--mono);font-size:1.05em;font-weight:500;letter-spacing:.13em;color:var(--dim);transition:color .3s}
+#signal-card.buy  #sig-action{color:var(--green);text-shadow:0 0 18px rgba(0,230,118,.4)}
+#signal-card.sell #sig-action{color:var(--red);text-shadow:0 0 18px rgba(255,23,68,.4)}
+#sig-reason{font-size:.5em;color:var(--dim);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sig-conf{font-family:var(--mono);font-size:.68em;padding:4px 11px;border-radius:20px;background:var(--bg2);border:1px solid var(--line2);color:var(--dim);flex-shrink:0;transition:all .3s;white-space:nowrap}
+#signal-card.buy  #sig-conf{background:rgba(0,75,28,.4);border-color:rgba(0,230,118,.25);color:var(--green)}
+#signal-card.sell #sig-conf{background:rgba(75,0,10,.4);border-color:rgba(255,23,68,.25);color:var(--red)}
+.sig-badges{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+.badge{font-family:var(--mono);font-size:.42em;padding:2px 7px;border-radius:10px;display:none;}
+#div-tag{background:rgba(255,23,68,.08);border:1px solid rgba(255,23,68,.2);color:var(--red);}
+#spread-warn-tag{background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.2);color:var(--gold);}
+.prob-rows{display:flex;flex-direction:column;gap:5px;margin-top:9px;}
+.prob-row{display:flex;align-items:center;gap:7px}
+.prob-lbl{font-family:var(--mono);font-size:.48em;color:var(--dim);width:12px;flex-shrink:0}
+.prob-track{flex:1;height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden}
+.prob-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.2,.8,.3,1)}
+#sig-fill-g{background:linear-gradient(90deg,var(--green2),var(--green))}
+#sig-fill-r{background:linear-gradient(90deg,var(--red2),var(--red))}
+.prob-pct{font-family:var(--mono);font-size:.48em;color:var(--dim);width:30px;text-align:right;flex-shrink:0}
+
+/* ── SENTIMIENTO ── */
+.sent-section{display:flex;align-items:center;gap:8px;padding:7px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0;transition:background .4s}
+.sent-section.bull{background:linear-gradient(90deg,rgba(0,45,18,.4),var(--bg))}
+.sent-section.bear{background:linear-gradient(90deg,rgba(45,0,8,.4),var(--bg))}
+#sent-dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex-shrink:0;transition:background .4s,box-shadow .4s}
+.sent-section.bull #sent-dot{background:var(--green);box-shadow:0 0 9px rgba(0,230,118,.5)}
+.sent-section.bear #sent-dot{background:var(--red);box-shadow:0 0 9px rgba(255,23,68,.5)}
+.sent-track{flex:1;height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden}
+#sent-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.sent-section.bull #sent-fill{background:linear-gradient(90deg,var(--green2),var(--green))}
+.sent-section.bear #sent-fill{background:linear-gradient(90deg,var(--red2),var(--red))}
+#sent-lbl{font-size:.5em;color:var(--dim);flex-shrink:0;white-space:nowrap}
+.sent-score{font-family:var(--mono);font-size:.5em;padding:2px 7px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--dim);flex-shrink:0;transition:all .3s}
+.sent-score.bull{color:var(--green);background:rgba(0,75,28,.3);border-color:rgba(0,230,118,.2)}
+.sent-score.bear{color:var(--red);background:rgba(75,0,10,.3);border-color:rgba(255,23,68,.2)}
+
+/* ── OHLC + FUERZA ── */
+#ohlc-panel{flex-shrink:0;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--bg1);display:none;}
+.ohlc-inner{display:flex;align-items:center;gap:10px}
+.candle-vis{position:relative;width:10px;height:34px;flex-shrink:0}
+.cv-wick{position:absolute;left:4px;top:0;width:2px;height:100%;background:var(--line2);border-radius:1px}
+#cv-body{position:absolute;left:0;width:10px;border-radius:2px;top:8px;height:18px;background:var(--green2)}
+.ohlc-bars{display:flex;flex-direction:column;gap:4px;flex:1}
+.ohlc-bar-row{display:flex;align-items:center;gap:6px}
+.ohlc-bar-lbl{font-family:var(--mono);font-size:.44em;color:var(--dim);width:10px;flex-shrink:0}
+.ohlc-bar-track{flex:1;height:2px;background:rgba(255,255,255,.05);border-radius:1px;overflow:hidden}
+.ohlc-bar-fill{height:100%;border-radius:1px;transition:width .4s}
+#ohlc-h-bar{background:rgba(255,255,255,.35)}
+#ohlc-l-bar{background:rgba(255,255,255,.15)}
+.ohlc-bar-val{font-family:var(--mono);font-size:.44em;color:var(--muted);width:54px;text-align:right;flex-shrink:0}
+.ohlc-stats{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex-shrink:0;min-width:72px}
+.ohlc-stat-row{display:flex;gap:5px;align-items:center}
+.ohlc-stat-lbl{font-family:var(--mono);font-size:.42em;color:var(--dim)}
+.ohlc-stat-val{font-family:var(--mono);font-size:.5em;color:var(--muted)}
+#ohlc-wick-tag{display:none;font-family:var(--mono);font-size:.42em;padding:2px 6px;border-radius:8px;background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.2);color:var(--gold);margin-top:2px}
+/* Strength breakdown */
+#str-breakdown{display:flex;gap:3px;margin-top:6px;align-items:center;}
+.str-seg{height:4px;flex:1;border-radius:2px;background:rgba(255,255,255,.05);overflow:hidden;}
+.str-seg-fill{height:100%;border-radius:2px;transition:width .5s ease;}
+#str-val{font-family:var(--mono);font-size:.5em;font-weight:500;color:var(--muted);flex-shrink:0;margin-left:4px;min-width:24px;text-align:right;}
+
+/* ── SPREAD ── */
+#spread-panel{flex-shrink:0;padding:7px 16px;border-bottom:1px solid var(--line);background:var(--bg);display:none;align-items:center;gap:10px;}
+.spread-lbl{font-family:var(--mono);font-size:.46em;color:var(--dim);letter-spacing:.06em;flex-shrink:0}
+.spread-track{flex:1;height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden}
+#spread-bar{height:100%;border-radius:2px;background:var(--gold);transition:width .5s}
+#spread-mult{font-family:var(--mono);font-size:.52em;font-weight:500;flex-shrink:0;width:32px;text-align:right}
+#spread-tag{font-family:var(--mono);font-size:.44em;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--dim);flex-shrink:0}
+
+/* ── SESIÓN ── */
+#session-panel{flex-shrink:0;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:8px;}
+#sess-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;transition:background .5s;background:#888}
+#sess-name{font-family:var(--mono);font-size:.5em;color:var(--muted);flex:1;letter-spacing:.04em}
+#sess-overlap{display:none;font-family:var(--mono);font-size:.42em;padding:2px 7px;border-radius:10px;background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);color:var(--green);flex-shrink:0}
+
+/* ── CORRELACIONES ── */
+#corr-section{flex-shrink:0;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:8px;min-height:32px}
+.corr-lbl{font-family:var(--mono);font-size:.44em;color:var(--dim);flex-shrink:0;letter-spacing:.05em}
+#corr-panel{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+
+/* ── TP/SL ── */
+#tpsl-box{flex-shrink:0;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--bg1);display:none;flex-direction:column;gap:7px;}
+#tpsl-box.active{display:flex}
+.tpsl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1px}
+.tpsl-title{font-family:var(--mono);font-size:.48em;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+#tpsl-rr{font-family:var(--mono);font-size:.5em;padding:2px 8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--dim)}
+.tpsl-row{display:flex;align-items:center;gap:9px}
+.tpsl-lbl{font-family:var(--mono);font-size:.66em;font-weight:500;width:22px;flex-shrink:0}
+.tpsl-row.tp .tpsl-lbl{color:var(--green)}
+.tpsl-row.sl .tpsl-lbl{color:var(--red)}
+.tpsl-track{flex:1;height:5px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden}
+.tpsl-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.2,.8,.3,1)}
+.tpsl-row.tp .tpsl-fill{background:linear-gradient(90deg,var(--green2),var(--green))}
+.tpsl-row.sl .tpsl-fill{background:linear-gradient(90deg,var(--red2),var(--red))}
+.tpsl-val{font-family:var(--mono);font-size:.64em;font-weight:500;width:40px;text-align:right;flex-shrink:0}
+.tpsl-row.tp .tpsl-val{color:var(--green)}
+.tpsl-row.sl .tpsl-val{color:var(--red)}
+
+/* ── HISTORIAL ── */
+#candle-section{flex-shrink:0;padding:5px 16px 6px;border-bottom:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:9px}
+#candle-count-wrap{font-family:var(--mono);font-size:.46em;color:var(--dim);white-space:nowrap;flex-shrink:0}
+#candle-strip{flex:1;display:flex;align-items:flex-end;gap:2px;height:16px;overflow:hidden}
+.cv{flex-shrink:0;width:4px;height:100%;border-radius:2px;opacity:.45}
+.cv.g{background:var(--green2)}.cv.r{background:var(--red2)}
+.cv.last{opacity:1!important}.cv.g.last{box-shadow:0 0 5px var(--green)}.cv.r.last{box-shadow:0 0 5px var(--red)}
+
+/* ── PAYOUT ── */
+#payout-panel{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0;}
+.payout-lbl{font-family:var(--mono);font-size:.44em;color:var(--dim);letter-spacing:.06em;flex-shrink:0;}
+#payout-val{font-family:var(--mono);font-size:.7em;font-weight:500;flex-shrink:0;min-width:36px;}
+.payout-track{flex:1;height:4px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+#payout-bar{height:100%;border-radius:2px;transition:width .5s ease,background .5s;}
+#breakeven-val{font-family:var(--mono);font-size:.44em;color:var(--dim);flex-shrink:0;}
+#payout-tag{font-family:var(--mono);font-size:.42em;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line2);flex-shrink:0;}
+
+/* ── BALANCE ── */
+#balance-panel{display:flex;align-items:center;gap:8px;padding:5px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0;}
+.bal-lbl{font-family:var(--mono);font-size:.44em;color:var(--dim);letter-spacing:.06em;}
+#balance-val{font-family:var(--mono);font-size:.62em;font-weight:500;color:var(--muted);}
+
+/* ── OPCIONES ABIERTAS ── */
+#open-options-panel{display:none;align-items:center;gap:10px;padding:5px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0;}
+#open-options-lbl{font-family:var(--mono);font-size:.46em;color:var(--dim);}
+#open-buys{font-family:var(--mono);font-size:.5em;padding:2px 7px;border-radius:8px;background:var(--green3);border:1px solid rgba(0,230,118,.15);color:var(--green2);}
+#open-sells{font-family:var(--mono);font-size:.5em;padding:2px 7px;border-radius:8px;background:var(--red3);border:1px solid rgba(255,23,68,.15);color:var(--red2);}
+
+/* ── STATS ── */
+#stats-section{display:flex;border-bottom:1px solid var(--line);flex-shrink:0}
+.stat-card{flex:1;padding:8px 12px;background:var(--bg1);border-right:1px solid var(--line)}
+.stat-card:last-child{border-right:none}
+.stat-lbl{font-family:var(--mono);font-size:.44em;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.acc-main{font-family:var(--mono);font-size:1.1em;line-height:1}
+.acc-sub,.acc-hi{font-size:.48em;color:var(--dim);margin-top:2px}
+.acc-empty{font-size:.5em;color:var(--dim)}
+#mem-count{font-family:var(--mono);font-size:.72em;color:var(--muted)}
+
+/* ── ANIMATIONS ── */
+@keyframes pulse-g{0%,100%{box-shadow:0 0 10px rgba(0,230,118,.15)}50%{box-shadow:0 0 24px rgba(0,230,118,.5)}}
+@keyframes pulse-r{0%,100%{box-shadow:0 0 10px rgba(255,23,68,.15)}50%{box-shadow:0 0 24px rgba(255,23,68,.5)}}
+#signal-card.buy  .sig-icon-wrap{animation:pulse-g 2.5s ease-in-out infinite}
+#signal-card.sell .sig-icon-wrap{animation:pulse-r 2.5s ease-in-out infinite}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div id="logo">CMD·AI</div>
+  <div class="tb-div"></div>
+  <div id="bridge-wrap">
+    <div id="bridge-dot"></div>
+    <span id="bridge-label">OFFLINE</span>
+  </div>
+  <div class="tb-gap"></div>
+  <button id="auto-btn" class="ctrl-btn" onclick="window.toggleAutoMode()">⚫ AUTO</button>
+  <div class="tb-div"></div>
+  <button class="ctrl-btn danger" onclick="window.resetAll()">↺</button>
+  <button id="voice-btn" onclick="typeof Voice!=='undefined'&&Voice.toggle()">🔇</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- ① SEÑAL PRINCIPAL -->
+  <div id="signal-card" class="wait">
+    <div class="sig-top">
+      <div class="sig-icon-wrap" id="sig-icon">⏸</div>
+      <div class="sig-main">
+        <div id="sig-action">⏸ ESPERAR</div>
+        <div id="sig-reason">Acumulando velas…</div>
+      </div>
+      <div id="sig-conf">–</div>
+    </div>
+    <div class="sig-badges">
+      <span class="badge" id="div-tag">⚠ Divergencia vol.</span>
+      <span class="badge" id="spread-warn-tag">⚠ Spread alto</span>
+    </div>
+    <div class="prob-rows">
+      <div class="prob-row">
+        <div class="prob-lbl">▲</div>
+        <div class="prob-track"><div class="prob-fill" id="sig-fill-g" style="width:50%"></div></div>
+        <div class="prob-pct" id="sig-bar-g">50%</div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-lbl">▼</div>
+        <div class="prob-track"><div class="prob-fill" id="sig-fill-r" style="width:50%"></div></div>
+        <div class="prob-pct" id="sig-bar-r">50%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② SENTIMIENTO -->
+  <div class="sent-section" id="sent-section">
+    <div id="sent-dot"></div>
+    <div class="sent-track"><div id="sent-fill" style="width:50%"></div></div>
+    <div id="sent-lbl">Acumulando…</div>
+    <div class="sent-score" id="sent-score">–</div>
+  </div>
+
+  <!-- ③ OHLC + TICKS + FUERZA CONTINUA -->
+  <div id="ohlc-panel">
+    <div class="ohlc-inner">
+      <div class="candle-vis">
+        <div class="cv-wick"></div>
+        <div id="cv-body"></div>
+      </div>
+      <div class="ohlc-bars">
+        <div class="ohlc-bar-row">
+          <div class="ohlc-bar-lbl">H</div>
+          <div class="ohlc-bar-track"><div class="ohlc-bar-fill" id="ohlc-h-bar" style="width:0%"></div></div>
+          <div class="ohlc-bar-val" id="ohlc-h-val">–</div>
+        </div>
+        <div class="ohlc-bar-row">
+          <div class="ohlc-bar-lbl">L</div>
+          <div class="ohlc-bar-track"><div class="ohlc-bar-fill" id="ohlc-l-bar" style="width:0%"></div></div>
+          <div class="ohlc-bar-val" id="ohlc-l-val">–</div>
+        </div>
+      </div>
+      <div class="ohlc-stats">
+        <div class="ohlc-stat-row">
+          <div class="ohlc-stat-lbl">Ticks</div>
+          <div class="ohlc-stat-val" id="ohlc-ticks">–</div>
+        </div>
+        <div class="ohlc-stat-row">
+          <div class="ohlc-stat-lbl">Vel.</div>
+          <div class="ohlc-stat-val" id="ohlc-speed">–</div>
+        </div>
+        <div class="ohlc-stat-row">
+          <div class="ohlc-stat-lbl">Cuerpo</div>
+          <div class="ohlc-stat-val" id="ohlc-body">–</div>
+        </div>
+        <div id="ohlc-wick-tag">Mecha</div>
+      </div>
+    </div>
+    <div id="str-breakdown">
+      <div style="font-family:var(--mono);font-size:.42em;color:var(--dim);flex-shrink:0;margin-right:2px;">Fuerza</div>
+      <div class="str-seg"><div class="str-seg-fill" id="sf-body" style="width:0%;background:var(--green2)"></div></div>
+      <div class="str-seg"><div class="str-seg-fill" id="sf-ticks" style="width:0%;background:var(--cyan)"></div></div>
+      <div class="str-seg"><div class="str-seg-fill" id="sf-speed" style="width:0%;background:var(--purple)"></div></div>
+      <div class="str-seg"><div class="str-seg-fill" id="sf-wick" style="width:0%;background:var(--gold)"></div></div>
+      <div class="str-seg"><div class="str-seg-fill" id="sf-spread" style="width:0%;background:rgba(255,255,255,.4)"></div></div>
+      <div id="str-val">–</div>
+    </div>
+  </div>
+
+  <!-- ④ SPREAD -->
+  <div id="spread-panel">
+    <div class="spread-lbl">SPREAD</div>
+    <div class="spread-track"><div id="spread-bar" style="width:0%"></div></div>
+    <div id="spread-mult">–</div>
+    <div id="spread-tag">Normal</div>
+  </div>
+
+  <!-- ⑤ SESIÓN -->
+  <div id="session-panel">
+    <div id="sess-dot"></div>
+    <div id="sess-name">Detectando sesión…</div>
+    <div id="sess-overlap">OVERLAP</div>
+  </div>
+
+  <!-- ⑥ PAYOUT DEL BROKER -->
+  <div id="payout-panel">
+    <div class="payout-lbl">PAYOUT</div>
+    <div id="payout-val">–</div>
+    <div class="payout-track"><div id="payout-bar" style="width:0%"></div></div>
+    <div id="breakeven-val">–</div>
+    <div id="payout-tag">–</div>
+  </div>
+
+  <!-- ⑦ CORRELACIONES -->
+  <div id="corr-section">
+    <div class="corr-lbl">ACTIVOS</div>
+    <div id="corr-panel"><span style="font-size:.42em;color:var(--dim)">Conecta el Bridge</span></div>
+  </div>
+
+  <!-- ⑦ TP / SL -->
+  <div id="tpsl-box">
+    <div class="tpsl-header">
+      <div class="tpsl-title">Take Profit · Stop Loss</div>
+      <div id="tpsl-rr">RR –</div>
+    </div>
+    <div class="tpsl-row tp">
+      <div class="tpsl-lbl">TP</div>
+      <div class="tpsl-track"><div class="tpsl-fill" id="tp-bar" style="width:0%"></div></div>
+      <div class="tpsl-val" id="tp-val">–</div>
+    </div>
+    <div class="tpsl-row sl">
+      <div class="tpsl-lbl">SL</div>
+      <div class="tpsl-track"><div class="tpsl-fill" id="sl-bar" style="width:0%"></div></div>
+      <div class="tpsl-val" id="sl-val">–</div>
+    </div>
+  </div>
+
+  <!-- ⑧ HISTORIAL -->
+  <div id="candle-section">
+    <div id="candle-count-wrap"><span id="candle-count">0</span> velas</div>
+    <div id="candle-strip"></div>
+  </div>
+
+  <!-- ⑨ BALANCE -->
+  <div id="balance-panel">
+    <div class="bal-lbl">BALANCE</div>
+    <div id="balance-val">–</div>
+  </div>
+
+  <!-- ⑩ OPCIONES ABIERTAS -->
+  <div id="open-options-panel">
+    <div id="open-options-lbl">0 abiertas</div>
+    <div id="open-buys">▲ 0</div>
+    <div id="open-sells">▼ 0</div>
+  </div>
+
+  <!-- ⑪ STATS -->
+  <div id="stats-section">
+    <div class="stat-card">
+      <div class="stat-lbl">Precisión</div>
+      <div id="acc-box"><span class="acc-empty">Sin datos</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Memoria IA</div>
+      <div id="mem-count">0 patrones</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script src="logic.js"></script>
+<script src="voice.js"></script>
+<script>
+window.addEventListener('load', function(){
+  var origRender = window.render;
+  window.render = function(){
+    if (origRender) origRender();
+    // Ícono de señal
+    var card = document.getElementById('signal-card');
+    var icon = document.getElementById('sig-icon');
+    if (card && icon) {
+      if      (card.className.indexOf('buy')  > -1) icon.textContent = '▲';
+      else if (card.className.indexOf('sell') > -1) icon.textContent = '▼';
+      else                                           icon.textContent = '⏸';
+    }
+  };
+  // Sesión inicial
+  if (typeof _calcSessionFactor === 'function') {
+    var s = _calcSessionFactor();
+    window._session = s;
+    var d = document.getElementById('sess-dot');
+    if (d) d.style.background = s.color;
+    var n = document.getElementById('sess-name');
+    if (n) n.textContent = s.name + (s.overlap ? ' · Overlap' : '');
+    var ov = document.getElementById('sess-overlap');
+    if (ov) ov.style.display = s.overlap ? 'inline-block' : 'none';
+  }
+  if (typeof render === 'function') render();
+});
+</script>
+
+</body>
+</html>
